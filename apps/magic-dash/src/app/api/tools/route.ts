@@ -38,11 +38,31 @@ export async function GET() {
     }
   }
 
-  const { data: tools, error: toolsError } = await supabase
+  // For teachers: only fetch tools that are not disabled for this teacher.
+  // Admins see all tools.
+  let toolsQuery = supabase
     .from("tools")
-    .select(
-      "id, name, description, created_at, updated_at, teacher_tools ( disabled, teacher_id )",
-    );
+    .select("id, name, description, created_at, updated_at");
+
+  if (teacher) {
+    const { data: disabledRows, error: disabledError } = await supabase
+      .from("teacher_tools")
+      .select("tool_id")
+      .eq("teacher_id", teacher.id)
+      .eq("disabled", true);
+
+    if (disabledError) {
+      return NextResponse.json({ error: disabledError.message }, { status: 500 });
+    }
+
+    const disabledToolIds = (disabledRows ?? []).map((r) => r.tool_id);
+    if (disabledToolIds.length > 0) {
+      const excludedList = `(${disabledToolIds.map((id) => `"${id}"`).join(",")})`;
+      toolsQuery = toolsQuery.not("id", "in", excludedList);
+    }
+  }
+
+  const { data: tools, error: toolsError } = await toolsQuery;
 
   if (toolsError) {
     return NextResponse.json({ error: toolsError.message }, { status: 500 });
