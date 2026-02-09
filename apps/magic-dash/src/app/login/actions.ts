@@ -14,21 +14,17 @@ async function redirectAfterAuth(client: SupabaseClient, userId: string) {
     redirect("/error");
   }
 
-  const { data: admin } = await client
-    .from("admins")
-    .select("id")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const [adminRes, teacherRes] = await Promise.all([
+    client.from("admins").select("id").eq("user_id", userId).maybeSingle(),
+    client.from("teachers").select("id").eq("user_id", userId).maybeSingle(),
+  ]);
+  
+  const admin = adminRes?.data;
+  const teacher = teacherRes?.data;
 
   if (admin) {
     redirect("/admin");
   }
-
-  const { data: teacher } = await client
-    .from("teachers")
-    .select("id")
-    .eq("user_id", userId)
-    .maybeSingle();
 
   if (teacher) {
     redirect("/tools");
