@@ -1,11 +1,15 @@
 import { AppHeader } from "@/app/components/AppHeader";
 import { fetchAdminData } from "@/lib/admin";
+import { getCurrentUserRole } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { NoAccess } from "./NoAccess";
 import { TeacherList } from "./TeacherList";
 
 export default async function AdminPage() {
-  const { response, data } = await fetchAdminData();
+  const [role, { response, data }] = await Promise.all([
+    getCurrentUserRole(),
+    fetchAdminData(),
+  ]);
 
   if (response.status === 401) redirect("/login");
   if (response.status === 403) return <NoAccess />;
@@ -14,7 +18,7 @@ export default async function AdminPage() {
 
   return (
     <>
-      <AppHeader />
+      <AppHeader role={role} />
       <TeacherList
         teachers={data?.teachers ?? []}
         organizationName={data?.organizationName}
