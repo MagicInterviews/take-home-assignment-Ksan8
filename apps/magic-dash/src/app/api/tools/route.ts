@@ -49,7 +49,7 @@ export async function GET() {
   // Admins see all tools.
   let toolsQuery = supabase
     .from("tools")
-    .select("id, name, description, created_at, updated_at");
+    .select("id, name, description, created_at, updated_at, grade_levels");
 
   if (teacher) {
     const { data: disabledRows, error: disabledError } = await supabase

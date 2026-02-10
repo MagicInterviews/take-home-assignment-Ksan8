@@ -1,11 +1,11 @@
 "use client";
 
-import type { Tables } from "@/types/supabase";
 import { Card, SearchTextField } from "@magic-dash/ui";
 import { useMemo, useState } from "react";
+import { Tool } from "@/lib/tools";
 
 type ToolListProps = {
-  tools: Tables<"tools">[];
+  tools: Tool[];
   teacherName: string;
   organizationName: string;
   teacherActive: boolean;
