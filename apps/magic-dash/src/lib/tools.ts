@@ -1,3 +1,4 @@
+import type { GradeLevel } from "@/lib/gradeLevels";
 import { request } from "./request";
 
 export type Tool = {
@@ -6,7 +7,7 @@ export type Tool = {
   description: string | null;
   created_at: string | null;
   updated_at: string | null;
-  grade_levels: string[] | null;
+  grade_levels: GradeLevel[] | null;
 };
 
 export type ToolsData = {

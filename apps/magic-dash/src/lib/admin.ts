@@ -1,3 +1,4 @@
+import type { GradeLevel } from "@/lib/gradeLevels";
 import { request } from "./request";
 
 export type AdminData = {
@@ -7,6 +8,7 @@ export type AdminData = {
     name: string;
     active: boolean;
     organization_id: string;
+    grade_levels: GradeLevel[] | null;
   }>;
 }
 
