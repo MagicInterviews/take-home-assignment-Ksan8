@@ -26,10 +26,11 @@ export async function GET() {
     return NextResponse.json({ error: teacherError.message }, { status: 500 });
   }
 
+  let organizationName = "Your Organization";
   if (!teacher) {
     const { data: admin, error: adminError } = await supabase
       .from("admins")
-      .select("id, name, organization_id, organizations ( id, name )")
+      .select("id, name, organization_id, organizations ( name )")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -39,6 +40,9 @@ export async function GET() {
     if (!admin) {
       return NextResponse.json({ error: "Teacher access required" }, { status: 403 });
     }
+    organizationName = admin?.organizations?.name ?? organizationName;
+  } else {
+    organizationName = teacher.organizations?.name ?? organizationName;
   }
 
   // For teachers: only fetch tools that are not disabled for this teacher.
@@ -73,8 +77,8 @@ export async function GET() {
 
   return NextResponse.json({
     tools: tools ?? [],
-    teacherName: teacher?.name || 'All Teachers',
-    organizationName: teacher?.organizations?.name ?? "Your Organization",
+    teacherName: teacher?.name || "All Teachers",
+    organizationName,
     teacherActive: teacher?.active ?? true,
   });
 }
