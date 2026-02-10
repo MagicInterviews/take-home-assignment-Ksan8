@@ -27,12 +27,15 @@ export async function GET() {
   }
 
   if (!teacher) {
-    const { data: admin } = await supabase
+    const { data: admin, error: adminError } = await supabase
       .from("admins")
       .select("id, name, organization_id, organizations ( id, name )")
       .eq("user_id", user.id)
       .maybeSingle();
 
+    if (adminError) {
+      return NextResponse.json({ error: adminError.message }, { status: 500 });
+    }
     if (!admin) {
       return NextResponse.json({ error: "Teacher access required" }, { status: 403 });
     }
