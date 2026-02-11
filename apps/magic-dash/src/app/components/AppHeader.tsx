@@ -17,9 +17,7 @@ export function AppHeader({ role }: AppHeaderProps) {
             MagicDash
           </Link>
           {role === UserRole.ADMIN && <Link href="/admin">Admin</Link>}
-          {(role === UserRole.ADMIN || role === UserRole.TEACHER) && (
-            <Link href="/tools">Tools</Link>
-          )}
+          <Link href="/tools">Tools</Link>
         </nav>
         <Form.Root action="/api/auth/signout" method="post">
           <Form.Submit asChild>
