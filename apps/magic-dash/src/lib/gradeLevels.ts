@@ -32,3 +32,10 @@ export function isGradeLevel(value: string): value is GradeLevel {
 export function filterValidGradeLevels(values: string[]): GradeLevel[] {
   return values.filter(isGradeLevel);
 }
+
+/** Parse and validate grade_levels from a request body (e.g. PATCH). Returns only valid values. */
+export function parseGradeLevelsBody(body: unknown): GradeLevel[] {
+  const b = body as { grade_levels?: unknown[] } | null | undefined;
+  const raw = Array.isArray(b?.grade_levels) ? b.grade_levels : [];
+  return filterValidGradeLevels(raw.map((v) => String(v)));
+}

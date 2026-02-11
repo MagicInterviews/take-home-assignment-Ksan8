@@ -1,9 +1,61 @@
-import { UserRole } from "@/lib/roles";
+import { type Admin, UserRole } from "@/lib/roles";
 import { createClient } from "@/utils/server";
+import { NextResponse } from "next/server";
 
 export { UserRole };
 
 type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Require an authenticated admin. Use in admin-only API routes (e.g. PATCH).
+ * Returns either the supabase client and admin row, or an error NextResponse to return.
+ */
+export async function requireAdminAuth(): Promise<
+  | { ok: true; supabase: ServerSupabaseClient; admin: Pick<Admin, "id" | "organization_id"> }
+  | { ok: false; response: NextResponse }
+> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: userError.message }, { status: 500 }),
+    };
+  }
+
+  if (!user) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+
+  const { data: admin, error: adminError } = await supabase
+    .from("admins")
+    .select("id, organization_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (adminError) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: adminError.message }, { status: 500 }),
+    };
+  }
+
+  if (!admin) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Admin access required" }, { status: 403 }),
+    };
+  }
+
+  return { ok: true, supabase, admin };
+}
 
 /**
  * Resolves role for a given user id using admins and teachers tables.
