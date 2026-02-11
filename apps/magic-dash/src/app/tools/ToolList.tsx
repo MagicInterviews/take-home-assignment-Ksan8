@@ -1,14 +1,19 @@
 "use client";
 
+import { GradeLevelEditor } from "@/app/components/GradeLevelEditor";
+import type { GradeLevel } from "@/lib/gradeLevels";
+import type { Tool } from "@/lib/tools";
+import { UserRole } from "@/lib/roles";
 import { Card, SearchTextField } from "@magic-dash/ui";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Tool } from "@/lib/tools";
 
 type ToolListProps = {
   tools: Tool[];
   teacherName: string;
   organizationName: string;
   teacherActive: boolean;
+  role?: UserRole | null;
 };
 
 export function ToolList({
@@ -16,9 +21,12 @@ export function ToolList({
   teacherName,
   organizationName,
   teacherActive,
+  role,
 }: ToolListProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
+  const isAdmin = role === UserRole.ADMIN;
 
   const visibleTools = useMemo(() => {
     if (!normalizedQuery) return tools;
@@ -28,6 +36,16 @@ export function ToolList({
       return haystack.includes(normalizedQuery);
     });
   }, [normalizedQuery, tools]);
+
+  async function saveToolGradeLevels(toolId: string, gradeLevels: GradeLevel[]) {
+    const res = await fetch(`/api/admin/tools/${toolId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ grade_levels: gradeLevels }),
+    });
+    if (!res.ok) throw new Error("Failed to save");
+    router.refresh();
+  }
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
@@ -47,7 +65,8 @@ export function ToolList({
           controlProps={{
             value: query,
             onChange: (event) => setQuery(event.currentTarget.value),
-            placeholder: "Search tools",
+            className: "w-full sm:min-w-68",
+            placeholder: "Search by grade or name",
           }}
         />
       </div>
@@ -66,6 +85,13 @@ export function ToolList({
             <Card key={tool.id} className="space-y-2">
               <Card.Title>{tool.name}</Card.Title>
               <Card.Subtitle>{tool.description ?? "No description yet."}</Card.Subtitle>
+              {isAdmin && (
+                <GradeLevelEditor
+                  current={tool.grade_levels}
+                  resourceId={tool.id}
+                  onSave={saveToolGradeLevels}
+                />
+              )}
             </Card>
           ))
         )}
