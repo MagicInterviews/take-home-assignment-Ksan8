@@ -1,20 +1,18 @@
 import type { GradeLevel } from "@/lib/gradeLevels";
 import { request } from "./request";
+import { Tool } from "./tools";
+import { Teacher } from "./roles";
 
 export type AdminData = {
   organizationName: string;
-  teachers: Array<{
-    id: string;
-    name: string;
-    active: boolean;
-    organization_id: string;
-    grade_levels: GradeLevel[] | null;
-  }>;
-}
+  teachers: Teacher[];
+  tools: Tool[];
+};
 
 const defaultAdminData: AdminData = {
   organizationName: '',
   teachers: [],
+  tools: [],
 };
 
 export async function fetchAdminData() {

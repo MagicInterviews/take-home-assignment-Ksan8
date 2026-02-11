@@ -1,5 +1,6 @@
 "use client";
 
+import type { Teacher } from "@/lib/roles";
 import { Card, cn, SearchTextField } from "@magic-dash/ui";
 import { GRADE_LEVELS, type GradeLevel } from "@/lib/gradeLevels";
 import { useMemo, useState } from "react";
@@ -13,7 +14,7 @@ type Teacher = {
 };
 
 type TeacherListProps = {
-  teachers: Array<Teacher>;
+  teachers: Teacher[];
   organizationName: string;
 };
 
