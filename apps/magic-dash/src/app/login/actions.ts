@@ -1,9 +1,29 @@
 "use server";
 
+import { getRoleForUserId, UserRole } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/server";
+
+async function redirectAfterAuth(
+  client: Awaited<ReturnType<typeof createClient>>,
+  userId: string
+) {
+  (await cookies()).set("x-authenticated", "true");
+  revalidatePath("/", "layout");
+
+  if (!userId) {
+    redirect("/error");
+  }
+
+  const role = await getRoleForUserId(client, userId);
+
+  if (role === UserRole.ADMIN) redirect("/admin");
+  if (role === UserRole.TEACHER) redirect("/tools");
+
+  redirect("/admin");
+}
 
 export async function login(formData: FormData) {
   const data = {
@@ -13,40 +33,13 @@ export async function login(formData: FormData) {
 
   const client = await createClient();
   const { data: authData, error } = await client.auth.signInWithPassword(data);
+  const userId = authData?.user?.id;
 
-  if (error) {
+  if (error || !userId) {
     redirect("/error");
   }
 
-  (await cookies()).set("x-authenticated", "true");
-  revalidatePath("/", "layout");
-
-  const userId = authData.user?.id;
-  if (!userId) {
-    redirect("/error");
-  }
-
-  const { data: admin } = await client
-    .from("admins")
-    .select("id")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (admin) {
-    redirect("/admin");
-  }
-
-  const { data: teacher } = await client
-    .from("teachers")
-    .select("id")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (teacher) {
-    redirect("/tools");
-  }
-
-  redirect("/admin");
+  await redirectAfterAuth(client, userId);
 }
 
 export async function signup(formData: FormData) {
@@ -57,38 +50,11 @@ export async function signup(formData: FormData) {
 
   const client = await createClient();
   const { data: authData, error } = await client.auth.signUp(data);
+  const userId = authData?.user?.id;
 
-  if (error) {
+  if (error || !userId) {
     redirect("/error");
   }
 
-  (await cookies()).set("x-authenticated", "true");
-  revalidatePath("/", "layout");
-
-  const userId = authData.user?.id;
-  if (!userId) {
-    redirect("/error");
-  }
-
-  const { data: admin } = await client
-    .from("admins")
-    .select("id")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (admin) {
-    redirect("/admin");
-  }
-
-  const { data: teacher } = await client
-    .from("teachers")
-    .select("id")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (teacher) {
-    redirect("/tools");
-  }
-
-  redirect("/admin");
+  await redirectAfterAuth(client, userId);
 }

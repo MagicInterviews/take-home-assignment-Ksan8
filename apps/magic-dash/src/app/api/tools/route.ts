@@ -26,23 +26,50 @@ export async function GET() {
     return NextResponse.json({ error: teacherError.message }, { status: 500 });
   }
 
+  let organizationName = "Your Organization";
   if (!teacher) {
-    const { data: admin } = await supabase
+    const { data: admin, error: adminError } = await supabase
       .from("admins")
-      .select("id, name, organization_id, organizations ( id, name )")
+      .select("id, name, organization_id, organizations ( name )")
       .eq("user_id", user.id)
       .maybeSingle();
 
+    if (adminError) {
+      return NextResponse.json({ error: adminError.message }, { status: 500 });
+    }
     if (!admin) {
       return NextResponse.json({ error: "Teacher access required" }, { status: 403 });
     }
+    organizationName = admin?.organizations?.name ?? organizationName;
+  } else {
+    organizationName = teacher.organizations?.name ?? organizationName;
   }
 
-  const { data: tools, error: toolsError } = await supabase
+  // For teachers: only fetch tools that are not disabled for this teacher.
+  // Admins see all tools.
+  let toolsQuery = supabase
     .from("tools")
-    .select(
-      "id, name, description, created_at, updated_at, teacher_tools ( disabled, teacher_id )",
-    );
+    .select("id, name, description, created_at, updated_at, grade_levels");
+
+  if (teacher) {
+    const { data: disabledRows, error: disabledError } = await supabase
+      .from("teacher_tools")
+      .select("tool_id")
+      .eq("teacher_id", teacher.id)
+      .eq("disabled", true);
+
+    if (disabledError) {
+      return NextResponse.json({ error: disabledError.message }, { status: 500 });
+    }
+
+    const disabledToolIds = (disabledRows ?? []).map((r) => r.tool_id);
+    if (disabledToolIds.length > 0) {
+      const excludedList = `(${disabledToolIds.map((id) => `"${id}"`).join(",")})`;
+      toolsQuery = toolsQuery.not("id", "in", excludedList);
+    }
+  }
+
+  const { data: tools, error: toolsError } = await toolsQuery;
 
   if (toolsError) {
     return NextResponse.json({ error: toolsError.message }, { status: 500 });
@@ -50,8 +77,8 @@ export async function GET() {
 
   return NextResponse.json({
     tools: tools ?? [],
-    teacherName: teacher?.name || 'All Teachers',
-    organizationName: teacher?.organizations?.name ?? "Your Organization",
+    teacherName: teacher?.name || "All Teachers",
+    organizationName,
     teacherActive: teacher?.active ?? true,
   });
 }

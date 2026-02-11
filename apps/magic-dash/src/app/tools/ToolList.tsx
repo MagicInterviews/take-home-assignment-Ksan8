@@ -1,14 +1,20 @@
 "use client";
 
-import type { Tables } from "@/types/supabase";
-import { Card, SearchTextField } from "@magic-dash/ui";
+import { GradeLevelDisplay } from "@/app/components/GradeLevelDisplay";
+import { GradeLevelEditor } from "@/app/components/GradeLevelEditor";
+import { GRADE_LEVELS, type GradeLevel } from "@/lib/gradeLevels";
+import type { Tool } from "@/lib/tools";
+import { UserRole } from "@/lib/roles";
+import { Card, SearchTextField, SelectField } from "@magic-dash/ui";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 type ToolListProps = {
-  tools: Tables<"tools">[];
+  tools: Tool[];
   teacherName: string;
   organizationName: string;
   teacherActive: boolean;
+  role?: UserRole | null;
 };
 
 export function ToolList({
@@ -16,18 +22,42 @@ export function ToolList({
   teacherName,
   organizationName,
   teacherActive,
+  role,
 }: ToolListProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
+  const [gradeFilter, setGradeFilter] = useState<GradeLevel | "">("");
   const normalizedQuery = query.trim().toLowerCase();
+  const isAdmin = role === UserRole.ADMIN;
 
   const visibleTools = useMemo(() => {
-    if (!normalizedQuery) return tools;
+    let list = tools;
 
-    return tools.filter((tool) => {
-      const haystack = `${tool.name} ${tool.description ?? ""}`.toLowerCase();
-      return haystack.includes(normalizedQuery);
+    if (normalizedQuery) {
+      list = list.filter((tool) => {
+        const haystack = `${tool.name} ${tool.description ?? ""}`.toLowerCase();
+        return haystack.includes(normalizedQuery);
+      });
+    }
+
+    if (gradeFilter) {
+      list = list.filter((tool) =>
+        tool.grade_levels?.includes(gradeFilter)
+      );
+    }
+
+    return list;
+  }, [normalizedQuery, gradeFilter, tools]);
+
+  async function saveToolGradeLevels(toolId: string, gradeLevels: GradeLevel[]) {
+    const res = await fetch(`/api/admin/tools/${toolId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ grade_levels: gradeLevels }),
     });
-  }, [normalizedQuery, tools]);
+    if (!res.ok) throw new Error("Failed to save");
+    router.refresh();
+  }
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
@@ -41,15 +71,31 @@ export function ToolList({
             {tools.length} tools assigned
           </p>
         </div>
-        <SearchTextField
-          name="tool-search"
-          onSubmit={(event) => event.preventDefault()}
-          controlProps={{
-            value: query,
-            onChange: (event) => setQuery(event.currentTarget.value),
-            placeholder: "Search tools",
-          }}
-        />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-4">
+          <SelectField
+            label="Grade level"
+            labelClassName="sr-only"
+            name="grade-filter"
+            value={gradeFilter}
+            onChange={(e) => setGradeFilter((e.target.value || "") as GradeLevel | "")}
+          >
+            <option value="">All grades</option>
+            {GRADE_LEVELS.map((grade) => (
+              <option key={grade} value={grade}>
+                {grade}
+              </option>
+            ))}
+          </SelectField>
+          <SearchTextField
+            name="tool-search"
+            onSubmit={(event) => event.preventDefault()}
+            controlProps={{
+              value: query,
+              onChange: (event) => setQuery(event.currentTarget.value),
+              placeholder: "Search by tool name",
+            }}
+          />
+        </div>
       </div>
       {!teacherActive && (
         <div className="mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -66,6 +112,16 @@ export function ToolList({
             <Card key={tool.id} className="space-y-2">
               <Card.Title>{tool.name}</Card.Title>
               <Card.Subtitle>{tool.description ?? "No description yet."}</Card.Subtitle>
+              {!isAdmin && (
+                <GradeLevelDisplay gradeLevels={tool.grade_levels} />
+              )}
+              {isAdmin && (
+                <GradeLevelEditor
+                  current={tool.grade_levels}
+                  resourceId={tool.id}
+                  onSave={saveToolGradeLevels}
+                />
+              )}
             </Card>
           ))
         )}

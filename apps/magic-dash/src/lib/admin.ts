@@ -1,14 +1,10 @@
+import { Teacher } from "./roles";
 import { request } from "./request";
 
 export type AdminData = {
   organizationName: string;
-  teachers: Array<{
-    id: string;
-    name: string;
-    active: boolean;
-    organization_id: string;
-  }>;
-}
+  teachers: Teacher[];
+};
 
 const defaultAdminData: AdminData = {
   organizationName: '',

@@ -1,21 +1,19 @@
 "use client";
 
+import { GradeLevelEditor } from "@/app/components/GradeLevelEditor";
+import type { GradeLevel } from "@/lib/gradeLevels";
+import type { Teacher } from "@/lib/roles";
 import { Card, cn, SearchTextField } from "@magic-dash/ui";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
-type Teacher = {
-  id: string;
-  name: string;
-  active: boolean;
-  organization_id: string;
-};
-
 type TeacherListProps = {
-  teachers: Array<Teacher>;
+  teachers: Teacher[];
   organizationName: string;
 };
 
 export function TeacherList({ teachers, organizationName }: TeacherListProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -27,6 +25,16 @@ export function TeacherList({ teachers, organizationName }: TeacherListProps) {
       return haystack.includes(normalizedQuery);
     });
   }, [normalizedQuery, teachers]);
+
+  async function saveTeacherGradeLevels(teacherId: string, gradeLevels: GradeLevel[]) {
+    const res = await fetch(`/api/admin/teachers/${teacherId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ grade_levels: gradeLevels }),
+    });
+    if (!res.ok) throw new Error("Failed to save");
+    router.refresh();
+  }
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
@@ -59,14 +67,19 @@ export function TeacherList({ teachers, organizationName }: TeacherListProps) {
           visibleTeachers.map((teacher) => (
             <Card
               key={teacher.id}
-              className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
             >
-              <div>
+              <div className="min-w-0 flex-1">
                 <Card.Title>{teacher.name}</Card.Title>
+                <GradeLevelEditor
+                  current={teacher.grade_levels}
+                  resourceId={teacher.id}
+                  onSave={saveTeacherGradeLevels}
+                />
               </div>
               <span
                 className={cn(
-                  "rounded-full px-3 py-1 text-xs font-semibold border",
+                  "shrink-0 rounded-full px-3 py-1 text-xs font-semibold border",
                   teacher.active
                     ? "border-emerald-300 bg-emerald-100 text-emerald-700"
                     : "border-amber-300 bg-amber-100 text-amber-700"
