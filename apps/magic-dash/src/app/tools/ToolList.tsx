@@ -1,5 +1,6 @@
 "use client";
 
+import { GradeLevelDisplay } from "@/app/components/GradeLevelDisplay";
 import { GradeLevelEditor } from "@/app/components/GradeLevelEditor";
 import { GRADE_LEVELS, type GradeLevel } from "@/lib/gradeLevels";
 import type { Tool } from "@/lib/tools";
@@ -111,20 +112,9 @@ export function ToolList({
             <Card key={tool.id} className="space-y-2">
               <Card.Title>{tool.name}</Card.Title>
               <Card.Subtitle>{tool.description ?? "No description yet."}</Card.Subtitle>
-              <div className="flex flex-wrap items-center gap-2">
-                {(tool.grade_levels?.length ?? 0) > 0 ? (
-                  (tool.grade_levels ?? []).map((g) => (
-                    <span
-                      key={g}
-                      className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700"
-                    >
-                      {g}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-xs text-gray-500">No grade levels set</span>
-                )}
-              </div>
+              {!isAdmin && (
+                <GradeLevelDisplay gradeLevels={tool.grade_levels} />
+              )}
               {isAdmin && (
                 <GradeLevelEditor
                   current={tool.grade_levels}

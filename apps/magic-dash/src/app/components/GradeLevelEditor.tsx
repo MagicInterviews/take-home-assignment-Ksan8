@@ -3,6 +3,7 @@
 import { GRADE_LEVELS, type GradeLevel } from "@/lib/gradeLevels";
 import { Button } from "@magic-dash/ui";
 import { useState } from "react";
+import { GradeLevelDisplay } from "./GradeLevelDisplay";
 
 type GradeLevelEditorProps = {
   current: GradeLevel[] | null;
@@ -91,18 +92,7 @@ export function GradeLevelEditor({
 
   return (
     <div className="mt-1 flex flex-wrap items-center gap-2">
-      {(current?.length ?? 0) > 0 ? (
-        (current ?? []).map((g) => (
-          <span
-            key={g}
-            className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700"
-          >
-            {g}
-          </span>
-        ))
-      ) : (
-        <span className="text-xs text-gray-500">No grade levels set</span>
-      )}
+      <GradeLevelDisplay gradeLevels={current} />
       <button
         type="button"
         onClick={startEditing}
